@@ -640,6 +640,15 @@ async function setStoreOrderFee(id,fixed){
  const {error}=await db.rpc('admin_set_delivery_fee',{p_order_id:id,p_delivery_fee:fee});
  if(error){alert('تعذر حفظ الرسوم: '+error.message);return}await loadStoreOrders();
 }
+async function reviewStoreOrder(id,decision){
+ if(!currentAdminRole)throw new Error('يجب تسجيل الدخول بحساب المدير أولًا.');
+ if(!id||!['accepted','rejected'].includes(decision))throw new Error('بيانات مراجعة الطلب غير صحيحة.');
+ const {error}=await db.rpc('admin_review_store_order',{p_order_id:id,p_decision:decision});
+ if(error)throw error;
+ await loadStoreOrders();
+ if(el('requests')?.classList.contains('active'))await showRequestsPage();
+ showMessage('adminMessage',decision==='accepted'?'تم قبول طلب الشراء بنجاح.':'تم رفض طلب الشراء بنجاح.');
+}
 async function reviewStorePayment(id,decision){
  if(!currentAdminRole)throw new Error('يجب تسجيل الدخول بحساب المدير أولًا.');
  if(!id||!['approved','rejected'].includes(decision))throw new Error('بيانات مراجعة الدفع غير صحيحة.');
@@ -652,6 +661,21 @@ async function reviewStorePayment(id,decision){
 }
 // Use delegated click handlers so receipt paths never become inline JavaScript.
 document.addEventListener('click',event=>{
+ const orderButton=event.target.closest('[data-review-order]');
+ if(orderButton){
+  event.preventDefault();
+  if(orderButton.disabled)return;
+  const decision=orderButton.dataset.reviewOrder;
+  const question=decision==='accepted'?'تأكيد قبول طلب الشراء؟':'تأكيد رفض طلب الشراء؟';
+  if(!confirm(question))return;
+  orderButton.disabled=true;
+  const oldLabel=orderButton.textContent;
+  orderButton.textContent='جاري التنفيذ...';
+  reviewStoreOrder(orderButton.dataset.orderId,decision)
+   .catch(error=>{alert('تعذر تحديث طلب الشراء: '+(error.message||'خطأ غير معروف'));})
+   .finally(()=>{orderButton.disabled=false;orderButton.textContent=oldLabel;});
+  return;
+ }
  const reviewButton=event.target.closest('[data-review-payment]');
  if(reviewButton){
   event.preventDefault();
@@ -715,7 +739,7 @@ async function showMaintenanceRequestsPage(){
 async function showRequestsPage(){
  if(!currentAdminRole){showPage(currentUser?'account':'admin');return;}showPage('requests');if(!purchaseRequestDay)purchaseRequestDay=cairoDateValue();const di=el('purchaseRequestDate');if(di)di.value=purchaseRequestDay;const content=el('newRequestsContent');content.innerHTML='<div class="request">جاري تحميل طلبات الشراء...</div>';
  try{const {data,error}=await db.from('store_orders').select('*,store_order_items(*)').order('created_at',{ascending:false});if(error)throw error;const all=data||[],rows=all.filter(o=>requestDateInCairo(o.created_at)===purchaseRequestDay);const badge=el('purchaseRequestCount');if(badge){const n=all.filter(isStoreOrderUnacted).length;badge.textContent=String(n);badge.classList.toggle('hidden',!n);}
- content.innerHTML=rows.length?rows.map(o=>{const items=(o.store_order_items||[]).map(i=>escapeHTML(i.product_name)+' × '+i.quantity+' ('+money(i.line_total)+')').join('، ');let buttons='';if(o.payment_status==='under_review')buttons+='<button type="button" data-review-payment="approved" data-order-id="'+escapeHTML(o.id)+'">اعتماد الدفع</button><button type="button" class="danger" data-review-payment="rejected" data-order-id="'+escapeHTML(o.id)+'">رفض الإيصال</button>';if(o.receipt_path)buttons+='<button class="soft" type="button" data-admin-receipt="'+escapeHTML(o.receipt_path)+'">عرض الإيصال</button>';return '<div class="request"><b>طلب شراء #'+escapeHTML(o.id)+'</b><div>التاريخ: '+escapeHTML(new Date(o.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'}))+'</div><div>العميل: '+escapeHTML(o.customer_name)+' — '+escapeHTML(o.phone)+'</div><div>العنوان: '+escapeHTML(o.village||'')+' '+escapeHTML(o.address||'استلام من المتجر')+'</div><div>المنتجات: '+items+'</div><div>قيمة المنتجات: '+money(o.subtotal)+' · التوصيل: '+(o.delivery_type==='pickup'?'لا يوجد':'يُحصّل عند الاستلام')+' · الإجمالي: '+money(o.total||o.subtotal)+'</div><div>حالة الطلب: '+escapeHTML(o.status)+' · حالة الدفع: '+escapeHTML(o.payment_status)+'</div><div class="actions">'+buttons+'</div></div>';}).join(''):'<div class="request">لا توجد طلبات شراء في هذا التاريخ.</div>';
+ content.innerHTML=rows.length?rows.map(o=>{const items=(o.store_order_items||[]).map(i=>escapeHTML(i.product_name)+' × '+i.quantity+' ('+money(i.line_total)+')').join('، ');let buttons='';if(o.status==='pending_review')buttons+='<button type="button" data-review-order="accepted" data-order-id="'+escapeHTML(o.id)+'">قبول الطلب</button><button type="button" class="danger" data-review-order="rejected" data-order-id="'+escapeHTML(o.id)+'">رفض الطلب</button>';if(o.payment_status==='under_review')buttons+='<button type="button" data-review-payment="approved" data-order-id="'+escapeHTML(o.id)+'">اعتماد الدفع</button><button type="button" class="danger" data-review-payment="rejected" data-order-id="'+escapeHTML(o.id)+'">رفض الإيصال</button>';if(o.receipt_path)buttons+='<button class="soft" type="button" data-admin-receipt="'+escapeHTML(o.receipt_path)+'">عرض الإيصال</button>';return '<div class="request"><b>طلب شراء #'+escapeHTML(o.id)+'</b><div>التاريخ: '+escapeHTML(new Date(o.created_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'}))+'</div><div>العميل: '+escapeHTML(o.customer_name||'')+' — '+escapeHTML(o.phone||'لم يُسجل رقم هاتف بعد')+'</div><div>العنوان: '+escapeHTML(o.village||'')+' '+escapeHTML(o.address||'سيتم تحديده لاحقًا')+'</div><div>المنتجات: '+items+'</div><div>قيمة المنتجات: '+money(o.subtotal)+' · التوصيل: '+(o.delivery_type==='pickup'?'لا يوجد':'يُحصّل عند الاستلام')+' · الإجمالي: '+money(o.total||o.subtotal)+'</div><div>حالة الطلب: '+escapeHTML(o.status)+' · حالة الدفع: '+escapeHTML(o.payment_status)+'</div><div class="actions">'+buttons+'</div></div>';}).join(''):'<div class="request">لا توجد طلبات شراء في هذا التاريخ.</div>';
  }catch(e){content.innerHTML='<div class="request" style="color:#a52d2d">تعذر تحميل الطلبات: '+escapeHTML(e.message||'خطأ غير معروف')+'</div>';}
 }
 let authRevision=0;
