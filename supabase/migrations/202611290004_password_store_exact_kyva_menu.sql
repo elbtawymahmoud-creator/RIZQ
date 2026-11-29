@@ -12,7 +12,8 @@ WHERE description LIKE 'قائمة كيفا |%'
 
 INSERT INTO public.products
   (name, description, price, available, is_demo, image_url, gallery_urls)
-VALUES
+SELECT v.name, v.description, v.price, true, false, v.image_url, '[]'::jsonb
+FROM (VALUES
   ('شاي كيفا - كوب ورقي', 'قائمة كيفا | الشاي', 6, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900&auto=format&fit=crop&q=85'),
   ('شاي كيفا - كوب زجاج صغير', 'قائمة كيفا | الشاي', 7, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900&auto=format&fit=crop&q=85'),
   ('شاي كيفا - كوب زجاج كبير', 'قائمة كيفا | الشاي', 9, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900&auto=format&fit=crop&q=85'),
@@ -56,7 +57,7 @@ VALUES
   ('دلة قهوة', 'قائمة كيفا | دلة تيك أوي', 55, 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&auto=format&fit=crop&q=85'),
   ('دلة حليب زعتر', 'قائمة كيفا | دلة تيك أوي', 65, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900&auto=format&fit=crop&q=85'),
   ('دلة كرك', 'قائمة كيفا | دلة تيك أوي', 65, 'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=900&auto=format&fit=crop&q=85'),
-  ('إعادة تعبئة', 'قائمة كيفا | دلة تيك أوي', 45, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900&auto=format&fit=crop&q=85');
+  ('إعادة تعبئة', 'قائمة كيفا | دلة تيك أوي', 45, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900&auto=format&fit=crop&q=85')) AS v(name, description, price, image_url);
 
 UPDATE public.products SET available = true, is_demo = false WHERE description LIKE 'قائمة كيفا |%';
 NOTIFY pgrst, 'reload schema';
