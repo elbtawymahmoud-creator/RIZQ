@@ -339,7 +339,7 @@ async function loadProducts(){
 }
 let activeCategory='all';let cart=[];let productPage=1;const PRODUCTS_PER_PAGE=12;
 const MENU_CATEGORY_NAMES=['الشاي','المشروبات الشتوية','لمّة كيفا','مشروبات أخرى','المأكولات والحلويات','الإضافات','دلة تيك أوي'];
-function productMenuCategory(p){const d=String(p.description||'');const m=d.match(/^قائمة كيفا \\| ([^|]+)/);return m?m[1].trim():productKind(p)==='digital'?'منتجات رقمية':'منتجات أخرى';}
+function productMenuCategory(p){const d=String(p.description||'');const m=d.match(/^قائمة كيفا \| ([^|]+)/);return m?m[1].trim():productKind(p)==='digital'?'منتجات رقمية':'منتجات أخرى';}
 function renderCategoryBar(){const bar=el('categoryBar');if(!bar)return;const present=new Set(products.map(productMenuCategory));const cats=MENU_CATEGORY_NAMES.filter(c=>present.has(c));if(products.some(p=>!String(p.description||'').startsWith('قائمة كيفا |'))) {if(products.some(p=>productKind(p)==='physical'&&!String(p.description||'').startsWith('قائمة كيفا |')))cats.push('منتجات أخرى');if(products.some(p=>productKind(p)==='digital'))cats.push('منتجات رقمية');}if(activeCategory!=='all'&&!cats.includes(activeCategory))activeCategory='all';bar.innerHTML='<button type="button" class="category-btn '+(activeCategory==='all'?'active':'')+'" data-category="all" onclick="setCategory(\'all\')">الكل</button>'+cats.map(c=>'<button type="button" class="category-btn '+(activeCategory===c?'active':'')+'" data-category="'+escapeHTML(c)+'" onclick="setCategory(\''+escapeHTML(c)+'\')">'+escapeHTML(c)+'</button>').join('');}
 let restoredDraftUserId=null;
 function shoppingDraftKey(kind){return currentUser?.id?'passwordStore_'+kind+'_'+currentUser.id:null;}
