@@ -109,6 +109,9 @@ BEGIN
 END;
 $function$;
 
-DELETE FROM public.products WHERE description LIKE 'قائمة كيفا |%';
+-- Keep historical order-item references intact; hide only the menu products from the storefront.
+UPDATE public.products
+SET available = false
+WHERE description LIKE 'قائمة كيفا |%';
 
 NOTIFY pgrst, 'reload schema';
