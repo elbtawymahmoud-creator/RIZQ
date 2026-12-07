@@ -175,11 +175,7 @@ nav .request-count{width:23px;height:23px;min-width:23px;font-size:11px}
 <div class="search-box"><input id="productSearch" type="search" placeholder="ابحث عن اسم المنتج أو وصفه..." oninput="productPage=1;renderProducts()"></div>
 <button type="button" class="soft" onclick="toggleCart()">🛒 السلة <span id="cartCount">0</span></button>
 </div>
-<div class="category-bar" id="categoryBar">
-<button type="button" class="category-btn active" data-category="all" onclick="setCategory('all')">الكل</button>
-<button type="button" class="category-btn" data-category="physical" onclick="setCategory('physical')">منتجات ملموسة</button>
-<button type="button" class="category-btn" data-category="digital" onclick="setCategory('digital')">منتجات رقمية</button>
-</div>
+<
 <p class="products-count" id="productsCount"></p>
 <div id="productsGrid" class="grid"><p>جاري تحميل المنتجات...</p></div>\n<div id="productsPagination" class="products-pagination"></div>
 <div id="cartPanel" class="panel hidden" style="margin-top:16px">
@@ -190,7 +186,18 @@ nav .request-count{width:23px;height:23px;min-width:23px;font-size:11px}
 </div>
 </section>
 <div id="productDetail" class="product-detail hidden" onclick="if(event.target===this)closeProductDetail()"></div>
-
+<div class="category-bar" id="categoryBar">
+<button type="button" class="category-btn active" data-category="all" onclick="setCategory('all')">الكل</button>
+<button type="button" class="category-btn" data-category="tea" onclick="setCategory('tea')">🍵 الشاي</button>
+<button type="button" class="category-btn" data-category="coffee" onclick="setCategory('coffee')">☕ القهوة</button>
+<button type="button" class="category-btn" data-category="karak" onclick="setCategory('karak')">🥛 الكرك والمشروبات</button>
+<button type="button" class="category-btn" data-category="bakery" onclick="setCategory('bakery')">🥐 المخبوزات</button>
+<button type="button" class="category-btn" data-category="sweets" onclick="setCategory('sweets')">🍯 الحلويات</button>
+<button type="button" class="category-btn" data-category="addons" onclick="setCategory('addons')">🧀 الإضافات</button>
+<button type="button" class="category-btn" data-category="dallah" onclick="setCategory('dallah')">🫖 الدلال والأباريق</button>
+<button type="button" class="category-btn" data-category="digital" onclick="setCategory('digital')">المنتجات الرقمية</button>
+<button type="button" class="category-btn" data-category="other" onclick="setCategory('other')">باقي المنتجات</button>
+</div>
 <section id="account" class="panel page">
 <button class="light back-btn" type="button" onclick="showPage('home')">← الرئيسية</button>
 <h2>👤 حساب العميل</h2>
@@ -342,20 +349,105 @@ function saveCartDraft(){try{const key=shoppingDraftKey('cart');if(key)localStor
 function saveCheckoutDraft(){try{const key=shoppingDraftKey('checkout');if(!key)return;const draft={name:el('orderName').value,phone:el('orderPhone').value,deliveryType:el('deliveryType').value,village:el('orderVillage').value,address:el('orderAddress').value,paymentMethod:el('paymentMethod').value,notes:el('orderNotes').value};localStorage.setItem(key,JSON.stringify(draft));}catch(e){console.warn('تعذر حفظ بيانات الشراء على الجهاز:',e);}}
 function restoreShoppingDraft(){if(!currentUser?.id||restoredDraftUserId===currentUser.id)return;restoredDraftUserId=currentUser.id;try{const cartRaw=localStorage.getItem(shoppingDraftKey('cart'));if(cartRaw){const saved=JSON.parse(cartRaw);cart=Array.isArray(saved)?saved.filter(x=>x&&Number.isFinite(Number(x.id))&&Number.isFinite(Number(x.quantity))&&Number(x.quantity)>0&&Number(x.quantity)<=99).map(x=>({id:Number(x.id),quantity:Math.floor(Number(x.quantity))})):[];}const raw=localStorage.getItem(shoppingDraftKey('checkout'));if(raw){const d=JSON.parse(raw);if(d&&typeof d==='object'){el('orderName').value=d.name||'';el('orderPhone').value=d.phone||'';el('deliveryType').value=d.deliveryType==='pickup'?'pickup':'delivery';el('orderVillage').value=d.village||'';el('orderAddress').value=d.address||'';el('orderNotes').value=d.notes||'';if(d.paymentMethod&&[...el('paymentMethod').options].some(o=>o.value===d.paymentMethod))el('paymentMethod').value=d.paymentMethod;el('deliveryFields').classList.toggle('hidden',el('deliveryType').value==='pickup');}}}catch(e){console.warn('تعذر استعادة بيانات الشراء المحفوظة:',e);}renderCart();}
 function clearShoppingDraft(){try{const cartKey=shoppingDraftKey('cart'),checkoutKey=shoppingDraftKey('checkout');if(cartKey)localStorage.removeItem(cartKey);if(checkoutKey)localStorage.removeItem(checkoutKey);}catch(e){}cart=[];renderCart();}
-function productKind(p){const w=((p.name||'')+' '+(p.description||'')).toLowerCase();return /اشتراك|كود|بطاق|رقمي|تفعيل|license|digital|subscription|gift card/.test(w)?'digital':'physical'}
-function setCategory(category){activeCategory=category;productPage=1;document.querySelectorAll('.category-btn').forEach(b=>b.classList.toggle('active',b.dataset.category===category));renderProducts()}
-function renderProducts(){
- const grid=el('productsGrid');if(!grid)return;const term=(el('productSearch')?.value||'').trim().toLowerCase();
- const shown=products.filter(p=>((p.name||'')+' '+(p.description||'')).toLowerCase().includes(term)&&(activeCategory==='all'||productKind(p)===activeCategory));
- const totalPages=Math.max(1,Math.ceil(shown.length/PRODUCTS_PER_PAGE));productPage=Math.min(productPage,totalPages);
- const start=(productPage-1)*PRODUCTS_PER_PAGE;const pageItems=shown.slice(start,start+PRODUCTS_PER_PAGE);
- el('productsCount').textContent=shown.length?'عرض '+(start+1)+'–'+Math.min(start+PRODUCTS_PER_PAGE,shown.length)+' من إجمالي '+shown.length+' منتج':'عدد المنتجات: 0';
- const pager=el('productsPagination');
- if(!shown.length){grid.innerHTML='<div class="empty-products">لا توجد منتجات مطابقة لبحثك حاليًا.</div>';if(pager)pager.innerHTML='';return}
- grid.innerHTML=pageItems.map(p=>`<article class="product"><div class="pic">${p.image_url?`<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">`:escapeHTML(p.icon||'📦')}</div><div class="product-body"><span class="product-type">${productKind(p)==='digital'?'منتج رقمي':'منتج ملموس'}</span><h3>${escapeHTML(p.name)}</h3><div class="price">${money(p.price)}</div>${p.is_demo?'<span class="demo">منتج تجريبي — سعر افتراضي</span>':''}<p class="muted">${escapeHTML(p.description||'تفاصيل المنتج متاحة عند الاستفسار.')}</p><div class="actions"><button class="details-btn" onclick="showProductDetail(${Number(p.id)})">التفاصيل</button>${currentAdminRole?`<button class="soft" onclick="editProduct(${Number(p.id)})">تعديل</button><button class="danger" onclick="deleteProduct(${Number(p.id)})">حذف</button>`:`<button class="add-btn" onclick="addToCart(${Number(p.id)})">أضف للسلة</button>`}</div></div></article>`).join('');
- if(pager){let buttons='';if(totalPages>1){buttons+='<button class="light" '+(productPage===1?'disabled':'')+' onclick="changeProductPage('+(productPage-1)+')">السابق</button>';for(let i=1;i<=totalPages;i++){if(totalPages>7&&i>2&&i<totalPages-1&&Math.abs(i-productPage)>1){if(i===3||i===totalPages-2)buttons+='<span>…</span>';continue}buttons+='<button class="'+(i===productPage?'current':'light')+'" onclick="changeProductPage('+i+')">'+i+'</button>';}buttons+='<button class="light" '+(productPage===totalPages?'disabled':'')+' onclick="changeProductPage('+(productPage+1)+')">التالي</button>';}pager.innerHTML=totalPages>1?'<div class="page-info">صفحة '+productPage+' من '+totalPages+'</div>'+buttons:'';}
+function productKind(p){
+ const w=((p.name||'')+' '+(p.description||'')).toLowerCase();
+
+ if(/اشتراك|كود|بطاق|رقمي|تفعيل|license|digital|subscription|gift card/.test(w)) return 'digital';
+ if(/دلة|ابريق|إبريق|إعادة تعبئة/.test(w)) return 'dallah';
+ if(/عسل|دبس|جبن|حبق|نعناع|زعفران|إضافات|زعتر/.test(w)) return 'addons';
+ if(/كرك/.test(w)) return 'karak';
+ if(/شاي/.test(w)) return 'tea';
+ if(/قهوة|تركية|عربية/.test(w)) return 'coffee';
+ if(/خلية نحل|خمير|خبز|جباب|مخبوزات/.test(w)) return 'bakery';
+ if(/عصيدة|خبيصة|محلى|حلوى|حلويات/.test(w)) return 'sweets';
+ if(/سحلب|حليب/.test(w)) return 'karak';
+
+ return 'other';
 }
-function changeProductPage(page){productPage=page;renderProducts();document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'});}
+ function setCategory(category){activeCategory=category;productPage=1;document.querySelectorAll('.category-btn').forEach(b=>b.classList.toggle('active',b.dataset.category===category));renderProducts()}
+function renderProducts(){
+ const grid=el('productsGrid');
+ if(!grid)return;
+
+ const term=(el('productSearch')?.value||'').trim().toLowerCase();
+
+ const shown=products.filter(p=>
+  ((p.name||'')+' '+(p.description||'')).toLowerCase().includes(term)&&
+  (activeCategory==='all'||productKind(p)===activeCategory)
+ );
+
+ const totalPages=Math.max(1,Math.ceil(shown.length/PRODUCTS_PER_PAGE));
+ productPage=Math.min(productPage,totalPages);
+
+ const start=(productPage-1)*PRODUCTS_PER_PAGE;
+ const pageItems=shown.slice(start,start+PRODUCTS_PER_PAGE);
+
+ el('productsCount').textContent=shown.length
+  ?'عرض '+(start+1)+'–'+Math.min(start+PRODUCTS_PER_PAGE,shown.length)+' من إجمالي '+shown.length+' منتج'
+  :'عدد المنتجات: 0';
+
+ const pager=el('productsPagination');
+
+ if(!shown.length){
+  grid.innerHTML='<div class="empty-products">لا توجد منتجات في هذا القسم حاليًا.</div>';
+  if(pager)pager.innerHTML='';
+  return;
+ }
+
+ const categoryNames={
+  tea:'الشاي',
+  coffee:'القهوة',
+  karak:'المشروبات',
+  bakery:'المخبوزات',
+  sweets:'الحلويات',
+  addons:'الإضافات',
+  dallah:'الدلال والأباريق',
+  digital:'منتج رقمي',
+  other:'منتج آخر'
+ };
+
+ grid.innerHTML=pageItems.map(p=>`
+ <article class="product">
+  <div class="pic">
+   ${p.image_url
+    ?`<img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">`
+    :escapeHTML(p.icon||'📦')}
+  </div>
+  <div class="product-body">
+   <span class="product-type">${categoryNames[productKind(p)]||'منتج'}</span>
+   <h3>${escapeHTML(p.name)}</h3>
+   <div class="price">${money(p.price)}</div>
+   ${p.is_demo?'<span class="demo">منتج تجريبي — سعر افتراضي</span>':''}
+   <p class="muted">${escapeHTML(p.description||'تفاصيل المنتج متاحة عند الاستفسار.')}</p>
+   <div class="actions">
+    <button class="details-btn" onclick="showProductDetail(${Number(p.id)})">التفاصيل</button>
+    ${currentAdminRole
+     ?`<button class="soft" onclick="editProduct(${Number(p.id)})">تعديل</button><button class="danger" onclick="deleteProduct(${Number(p.id)})">حذف</button>`
+     :`<button class="add-btn" onclick="addToCart(${Number(p.id)})">أضف للسلة</button>`}
+   </div>
+  </div>
+ </article>
+ `).join('');
+
+ if(pager){
+  let buttons='';
+  if(totalPages>1){
+   buttons+='<button class="light" '+(productPage===1?'disabled':'')+' onclick="changeProductPage('+(productPage-1)+')">السابق</button>';
+   for(let i=1;i<=totalPages;i++){
+    if(totalPages>7&&i>2&&i<totalPages-1&&Math.abs(i-productPage)>1){
+     if(i===3||i===totalPages-2)buttons+='<span>…</span>';
+     continue;
+    }
+    buttons+='<button class="'+(i===productPage?'current':'light')+'" onclick="changeProductPage('+i+')">'+i+'</button>';
+   }
+   buttons+='<button class="light" '+(productPage===totalPages?'disabled':'')+' onclick="changeProductPage('+(productPage+1)+')">التالي</button>';
+  }
+  pager.innerHTML=totalPages>1
+   ?'<div class="page-info">صفحة '+productPage+' من '+totalPages+'</div>'+buttons
+   :'';
+ }
+}
+ function changeProductPage(page){productPage=page;renderProducts();document.getElementById('products').scrollIntoView({behavior:'smooth',block:'start'});}
 function galleryMarkup(p){const urls=[p.image_url,...(Array.isArray(p.gallery_urls)?p.gallery_urls:[])].filter(Boolean);return urls.length?urls.map(url=>'<img src="'+escapeHTML(url)+'" alt="'+escapeHTML(p.name||'صورة المنتج')+'" loading="lazy">').join(''):'<div class="detail-image-fallback">'+escapeHTML(p.icon||'📦')+'</div>';}
 function showProductDetail(id){
  const p=products.find(x=>Number(x.id)===Number(id));if(!p)return;
